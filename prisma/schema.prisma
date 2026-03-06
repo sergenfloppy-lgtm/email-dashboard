@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Account {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  provider  String   // "gmail", "outlook", "imap"
+  
+  // OAuth (for future Gmail/Outlook integration)
+  accessToken  String?
+  refreshToken String?
+  
+  // IMAP/SMTP credentials
+  imapHost     String?
+  imapPort     Int?
+  imapUser     String?
+  imapPass     String?
+  smtpHost     String?
+  smtpPort     Int?
+  imapTls      Boolean? @default(true)
+  
+  color        String?  // For UI color coding
+  
+  emails    Email[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Email {
+  id          String   @id @default(cuid())
+  messageId   String   // IMAP message ID
+  accountId   String
+  account     Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  
+  from        String
+  to          String   // JSON array stringified
+  cc          String?  // JSON array stringified
+  subject     String
+  bodyText    String
+  bodyHtml    String?
+  
+  isRead      Boolean  @default(false)
+  isStarred   Boolean  @default(false)
+  folder      String   @default("INBOX")
+  
+  hasAttachments Boolean @default(false)
+  attachments    String? // JSON stringified
+  
+  date        DateTime
+  createdAt   DateTime @default(now())
+  
+  @@unique([accountId, messageId, folder])
+  @@index([accountId, folder, date])
+}
